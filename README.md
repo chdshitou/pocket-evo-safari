@@ -2,7 +2,7 @@
 
 Pocket Evo Safari 是 macOS Safari 扩展，为PT站点提供统一的接入、管理、搜索。用户可以集中管理站点、查看状态与统计信息，进行资源聚合搜索，一键推送下载。配置也可以生成二维码，导入 Pocket Evo App。
 
-当前项目版本：**v1.0.4**。版本号以仓库根目录的 `VERSION` 为准，Safari app、扩展 manifest 和 GitHub 发布版本保持一致。
+当前项目版本：**v1.0.16**。版本号以仓库根目录的 `VERSION` 为准，Safari app、扩展 manifest 和 GitHub 发布版本保持一致。
 
 ## 功能
 
@@ -82,6 +82,14 @@ Pocket Evo Safari 是 macOS Safari 扩展，为PT站点提供统一的接入、�
 - Safari
 
 当前 Xcode 工程的 macOS 部署版本设为 **macOS 27.2**。使用更早版本 macOS 的用户可能无法运行此工程。
+
+## 下载发行版
+
+在 [Releases](https://github.com/chdshitou/pocket-evo-safari/releases/latest) 下载 `pocket-evo-safari-v1.0.16-macos-arm64.zip`。
+
+此附件仅适用于 Apple Silicon（arm64），当前 App 的最低系统要求是 macOS 27.2。附件采用 ad-hoc 签名，未经过 Apple 公证；需要在 Safari 开发菜单允许未签名扩展，也可能需要在系统隐私与安全性设置中允许打开。需要每次 Safari 启动后重新允许未签名扩展的环境，建议改用下方源码构建并配置自己的开发团队。
+
+解压后将 App 放到「应用程序」，启动一次，再到 Safari → 设置 → 扩展中启用。无法运行时可从源码使用自己的 Xcode 和签名配置构建。本仓库也提供源码归档；Chrome / Edge 安装包在 [独立仓库](https://github.com/chdshitou/pocket-qt-extension/releases/latest)。
 
 ## 从源码构建
 
