@@ -89,7 +89,7 @@ Pocket Evo Safari 是 macOS Safari 扩展，为PT站点提供统一的接入、�
 
 此附件仅适用于 Apple Silicon（arm64），当前 App 的最低系统要求是 macOS 27.2。附件采用 ad-hoc 签名，未经过 Apple 公证；需要在 Safari 开发菜单允许未签名扩展，也可能需要在系统隐私与安全性设置中允许打开。需要每次 Safari 启动后重新允许未签名扩展的环境，建议改用下方源码构建并配置自己的开发团队。
 
-解压后将 App 放到「应用程序」，启动一次，再到 Safari → 设置 → 扩展中启用。无法运行时可从源码使用自己的 Xcode 和签名配置构建。本仓库也提供源码归档；Chrome / Edge 安装包在 [独立仓库](https://github.com/chdshitou/pocket-qt-extension/releases/latest)。
+解压后将 App 放到「应用程序」，启动一次，再到 Safari → 设置 → 扩展中启用。无法运行时可从源码使用自己的 Xcode 和签名配置构建。本仓库也提供源码归档；Chrome / Edge 安装包在 [独立仓库](https://github.com/chdshitou/pocket-evo-chrome/releases/latest)。
 
 ## 从源码构建
 
