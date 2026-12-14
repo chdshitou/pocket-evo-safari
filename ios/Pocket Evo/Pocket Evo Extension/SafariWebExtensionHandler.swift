@@ -54,8 +54,21 @@ private enum SharedSessions {
         return config
     }
 
+    private static func makeDownloaderConfig(maxPerHost: Int) -> URLSessionConfiguration {
+        let config = URLSessionConfiguration.ephemeral
+        config.httpMaximumConnectionsPerHost = maxPerHost
+        config.waitsForConnectivity = false
+        config.httpCookieStorage = HTTPCookieStorage.shared
+        config.httpShouldSetCookies = true
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.timeoutIntervalForResource = 65
+        return config
+    }
+
     static let fetch: URLSession = URLSession(configuration: makeConfig(maxPerHost: 8))
     static let image: URLSession = URLSession(configuration: makeConfig(maxPerHost: 8))
+    static let downloader: URLSession = URLSession(configuration: makeDownloaderConfig(maxPerHost: 4))
     static let torrent: URLSession = URLSession(
         configuration: makeConfig(maxPerHost: 6),
         delegate: torrentDelegate,
@@ -97,7 +110,7 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
 
         if let dict = message as? [String: Any], let action = dict["action"] as? String {
             switch action {
-            case "fetch", "fetch-image", "fetch-torrent":
+            case "fetch", "fetch-image", "fetch-torrent", "fetch-downloader":
                 handleFetch(dict, completion: respond)
                 return
             case "echo":
@@ -125,6 +138,7 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let action = dict["action"] as? String ?? "fetch"
         let isImage = action == "fetch-image"
         let isTorrent = action == "fetch-torrent"
+        let isDownloader = action == "fetch-downloader"
         if isImage {
             let host = url.host?.lowercased() ?? ""
             let referer = host == "doubanio.com" || host.hasSuffix(".doubanio.com")
@@ -141,12 +155,17 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let rawTimeout = (dict["timeout"] as? Double) ?? 15
         let timeout = max(2, min(rawTimeout, 60))
         request.timeoutInterval = timeout
-        // 站点域的做种统计等会 POST 一个 urlencoded body，原样带上
-        if let body = dict["body"] as? String {
+        // 站点域的做种统计等会 POST 一个 urlencoded body；下载器域支持 bodyBase64 上传 multipart/form-data
+        if let bodyBase64 = dict["bodyBase64"] as? String,
+           let decoded = Data(base64Encoded: bodyBase64) {
+            request.httpBody = decoded
+        } else if let body = dict["body"] as? String {
             request.httpBody = body.data(using: .utf8)
         }
 
-        let session = isTorrent ? SharedSessions.torrent : (isImage ? SharedSessions.image : SharedSessions.fetch)
+        let session = isTorrent ? SharedSessions.torrent
+            : (isImage ? SharedSessions.image
+                : (isDownloader ? SharedSessions.downloader : SharedSessions.fetch))
         let gate = OnceGate()
         let maxBytes = self.maxBodyBytes
 
@@ -191,7 +210,15 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
             let isTruncated = body.utf8.count > maxBytes
             let text = isTruncated ? (String(body.utf8.prefix(maxBytes)) ?? body) : body
-            completion(["ok": (200..<300).contains(status), "status": status, "text": text, "truncated": isTruncated])
+            var result: [String: Any] = ["ok": (200..<300).contains(status), "status": status, "text": text, "truncated": isTruncated]
+            if isDownloader, let httpResponse = response as? HTTPURLResponse {
+                var respHeaders: [String: String] = [:]
+                for (key, value) in httpResponse.allHeaderFields {
+                    respHeaders[String(describing: key).lowercased()] = String(describing: value)
+                }
+                result["headers"] = respHeaders
+            }
+            completion(result)
         }
 
         let guardItem = DispatchWorkItem {
