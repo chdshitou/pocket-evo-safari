@@ -9,7 +9,7 @@
 import SafariServices
 import os.log
 
-private final class TorrentRedirectPolicy: NSObject, URLSessionTaskDelegate {
+private final class TorrentRedirectPolicy: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest,
@@ -22,6 +22,45 @@ private final class TorrentRedirectPolicy: NSObject, URLSessionTaskDelegate {
         }
         completionHandler(request)
     }
+}
+
+/// 线程安全的一次性回调门闩，防止超时定时器与 dataTask 回调竞态触发两次 completeRequest。
+private final class OnceGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var completed = false
+
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if completed { return false }
+        completed = true
+        return true
+    }
+}
+
+/// 进程级复用的 URLSession 连接池，避免每次请求重建 Session 导致 TCP/TLS 重复握手。
+private enum SharedSessions {
+    private static let torrentDelegate = TorrentRedirectPolicy()
+
+    private static func makeConfig(maxPerHost: Int) -> URLSessionConfiguration {
+        let config = URLSessionConfiguration.ephemeral
+        config.httpMaximumConnectionsPerHost = maxPerHost
+        config.waitsForConnectivity = false
+        config.httpCookieStorage = nil
+        config.httpShouldSetCookies = false
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.timeoutIntervalForResource = 65
+        return config
+    }
+
+    static let fetch: URLSession = URLSession(configuration: makeConfig(maxPerHost: 8))
+    static let image: URLSession = URLSession(configuration: makeConfig(maxPerHost: 8))
+    static let torrent: URLSession = URLSession(
+        configuration: makeConfig(maxPerHost: 6),
+        delegate: torrentDelegate,
+        delegateQueue: nil
+    )
 }
 
 class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
@@ -45,43 +84,47 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             message = request?.userInfo?["message"]
         }
 
-        var payload: [String: Any] = [:]
+        let respond: ([String: Any]) -> Void = { payload in
+            os_log(.default, "PocketEvo native message handled (profile: %@)", profile?.uuidString ?? "none")
+            let response = NSExtensionItem()
+            if #available(iOS 15.0, macOS 11.0, *) {
+                response.userInfo = [SFExtensionMessageKey: payload]
+            } else {
+                response.userInfo = ["message": payload]
+            }
+            context.completeRequest(returningItems: [response], completionHandler: nil)
+        }
+
         if let dict = message as? [String: Any], let action = dict["action"] as? String {
             switch action {
             case "fetch", "fetch-image", "fetch-torrent":
-                payload = handleFetch(dict)
+                handleFetch(dict, completion: respond)
+                return
             case "echo":
-                payload = ["echo": dict["payload"] ?? NSNull(), "action": "echo"]
+                respond(["echo": dict["payload"] ?? NSNull(), "action": "echo"])
+                return
             default:
-                payload = ["echo": message ?? NSNull(), "unknownAction": action]
+                respond(["echo": message ?? NSNull(), "unknownAction": action])
+                return
             }
-        } else {
-            payload = ["echo": message ?? NSNull()]
         }
 
-        os_log(.default, "PocketEvo native message handled (profile: %@)", profile?.uuidString ?? "none")
-
-        let response = NSExtensionItem()
-        if #available(iOS 15.0, macOS 11.0, *) {
-            response.userInfo = [SFExtensionMessageKey: payload]
-        } else {
-            response.userInfo = ["message": payload]
-        }
-
-        context.completeRequest(returningItems: [response], completionHandler: nil)
+        respond(["echo": message ?? NSNull()])
     }
 
-    /// 在 appex 内发起真实 HTTP 请求。原生代码不受浏览器 forbidden header 约束，
-    /// 因此可以原样带上 Cookie / User-Agent 等请求头。
-    private func handleFetch(_ dict: [String: Any]) -> [String: Any] {
+    /// 在 appex 内异步发起真实 HTTP 请求。
+    /// 不阻塞 beginRequest 线程，允许 Safari 多站搜索真正并发执行并复用 HTTP/2 连接池。
+    private func handleFetch(_ dict: [String: Any], completion: @escaping ([String: Any]) -> Void) {
         guard let urlString = dict["url"] as? String, let url = URL(string: urlString),
               ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
-            return ["ok": false, "status": -1, "text": "", "error": "invalid url"]
+            completion(["ok": false, "status": -1, "text": "", "error": "invalid url"])
+            return
         }
 
         var request = URLRequest(url: url)
-        let isImage = dict["action"] as? String == "fetch-image"
-        let isTorrent = dict["action"] as? String == "fetch-torrent"
+        let action = dict["action"] as? String ?? "fetch"
+        let isImage = action == "fetch-image"
+        let isTorrent = action == "fetch-torrent"
         if isImage {
             let host = url.host?.lowercased() ?? ""
             let referer = host == "doubanio.com" || host.hasSuffix(".doubanio.com")
@@ -95,63 +138,70 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
                 request.setValue(value, forHTTPHeaderField: key)
             }
         }
-        let timeout = (dict["timeout"] as? Double) ?? 20
+        let rawTimeout = (dict["timeout"] as? Double) ?? 15
+        let timeout = max(2, min(rawTimeout, 60))
         request.timeoutInterval = timeout
         // 站点域的做种统计等会 POST 一个 urlencoded body，原样带上
         if let body = dict["body"] as? String {
             request.httpBody = body.data(using: .utf8)
         }
 
-        let semaphore = DispatchSemaphore(value: 0)
-        var result: [String: Any] = ["ok": false, "status": -1, "text": "", "error": "no response"]
-        let session = isTorrent
-            ? URLSession(configuration: .ephemeral, delegate: TorrentRedirectPolicy(), delegateQueue: nil)
-            : (isImage ? URLSession(configuration: .ephemeral) : URLSession.shared)
-        defer { if isTorrent || isImage { session.invalidateAndCancel() } }
+        let session = isTorrent ? SharedSessions.torrent : (isImage ? SharedSessions.image : SharedSessions.fetch)
+        let gate = OnceGate()
+        let maxBytes = self.maxBodyBytes
+
+        var timeoutWork: DispatchWorkItem?
         let task = session.dataTask(with: request) { data, response, error in
-            defer { semaphore.signal() }
+            timeoutWork?.cancel()
+            guard gate.claim() else { return }
+
             if let error = error {
-                result = ["ok": false, "status": -1, "text": "", "error": error.localizedDescription]
+                completion(["ok": false, "status": -1, "text": "", "error": error.localizedDescription])
                 return
             }
+
             let status = (response as? HTTPURLResponse)?.statusCode ?? -1
             if isTorrent {
                 if (300..<400).contains(status), let httpResponse = response as? HTTPURLResponse,
                    let location = httpResponse.value(forHTTPHeaderField: "Location"),
                    let redirect = URL(string: location, relativeTo: httpResponse.url)?.absoluteURL {
-                    result = ["ok": false, "status": status, "redirectUrl": redirect.absoluteString]
+                    completion(["ok": false, "status": status, "redirectUrl": redirect.absoluteString])
                     return
                 }
                 guard (200..<300).contains(status), let torrentData = data,
                       !torrentData.isEmpty, torrentData.count <= 20_000_000 else {
-                    result = ["ok": false, "status": status]
+                    completion(["ok": false, "status": status])
                     return
                 }
-                result = ["ok": true, "status": status, "base64": torrentData.base64EncodedString()]
+                completion(["ok": true, "status": status, "base64": torrentData.base64EncodedString()])
                 return
             }
+
             if isImage {
                 let mime = response?.mimeType?.lowercased() ?? ""
                 guard (200..<300).contains(status), mime.hasPrefix("image/"),
                       let imageData = data, !imageData.isEmpty, imageData.count <= 5_000_000 else {
-                    result = ["ok": false, "status": status, "error": "invalid image response"]
+                    completion(["ok": false, "status": status, "error": "invalid image response"])
                     return
                 }
-                result = ["ok": true, "status": status, "dataUrl": "data:\(mime);base64,\(imageData.base64EncodedString())"]
+                completion(["ok": true, "status": status, "dataUrl": "data:\(mime);base64,\(imageData.base64EncodedString())"])
                 return
             }
+
             let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-            let truncated = body.utf8.count > self.maxBodyBytes
-                ? String(body.utf8.prefix(self.maxBodyBytes)) ?? body
-                : body
-            result = ["ok": (200..<300).contains(status), "status": status, "text": truncated, "truncated": truncated]
+            let isTruncated = body.utf8.count > maxBytes
+            let text = isTruncated ? (String(body.utf8.prefix(maxBytes)) ?? body) : body
+            completion(["ok": (200..<300).contains(status), "status": status, "text": text, "truncated": isTruncated])
         }
-        task.resume()
-        if semaphore.wait(timeout: .now() + timeout + 5) == .timedOut {
+
+        let guardItem = DispatchWorkItem {
+            guard gate.claim() else { return }
             task.cancel()
-            return ["ok": false, "status": -1, "text": "", "error": "timeout"]
+            completion(["ok": false, "status": -1, "text": "", "error": "timeout"])
         }
-        return result
+        timeoutWork = guardItem
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout + 1.5, execute: guardItem)
+        task.resume()
     }
 
 }

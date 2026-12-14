@@ -1,6 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="27" fill="#f28e82"/>
-  <g transform="translate(16 12) scale(4)" fill="none" stroke="#10141d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="m12.296 3.464 3.02 3.956M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3zM3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm3.18-5.724 3.1 3.899"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e273c"/>
+      <stop offset="52%" stop-color="#111623"/>
+      <stop offset="100%" stop-color="#090c14"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="24%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#f27666" stop-opacity=".34"/>
+      <stop offset="60%" stop-color="#e45b4f" stop-opacity=".10"/>
+      <stop offset="100%" stop-color="#e45b4f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="reel" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#ffae9e"/>
+      <stop offset="38%" stop-color="#f2786a"/>
+      <stop offset="78%" stop-color="#da473d"/>
+      <stop offset="100%" stop-color="#a82b27"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#202a42"/>
+      <stop offset="60%" stop-color="#101522"/>
+      <stop offset="100%" stop-color="#090c15"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffae0"/>
+      <stop offset="52%" stop-color="#face68"/>
+      <stop offset="100%" stop-color="#ec9838"/>
+    </linearGradient>
+    <clipPath id="card">
+      <rect width="128" height="128" rx="28"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="128" height="128" fill="url(#bg)"/>
+    <rect width="128" height="128" fill="url(#glow)"/>
+    <path d="M-4 107 C18 113, 38 110, 58 103" fill="none" stroke="#de5247" stroke-width="13" stroke-linecap="round"/>
+    <rect x="8" y="103" width="6" height="5" rx="1.2" fill="#101522" opacity=".82"/>
+    <rect x="19" y="104" width="6" height="5" rx="1.2" fill="#101522" opacity=".82"/>
+    <rect x="30" y="103" width="6" height="5" rx="1.2" fill="#101522" opacity=".82"/>
+    <circle cx="64" cy="63" r="44" fill="url(#reel)" stroke="#ffe0d6" stroke-opacity=".55" stroke-width="1.4"/>
+    <g fill="#101522" stroke="#ffd2c6" stroke-opacity=".3" stroke-width=".8">
+      <circle cx="77.9" cy="29.5" r="5.1"/>
+      <circle cx="97.5" cy="49.1" r="5.1"/>
+      <circle cx="97.5" cy="76.9" r="5.1"/>
+      <circle cx="77.9" cy="96.5" r="5.1"/>
+      <circle cx="50.1" cy="96.5" r="5.1"/>
+      <circle cx="30.5" cy="76.9" r="5.1"/>
+      <circle cx="30.5" cy="49.1" r="5.1"/>
+      <circle cx="50.1" cy="29.5" r="5.1"/>
+    </g>
+    <circle cx="64" cy="63" r="25.5" fill="url(#lens)" stroke="#f6c453" stroke-opacity=".55" stroke-width="1.5"/>
+    <path d="M58.2 51.6 C58.2 49.4, 60.6 48.1, 62.5 49.2 L76.8 57.6 C78.7 58.7, 78.7 61.3, 76.8 62.4 L62.5 70.8 C60.6 71.9, 58.2 70.6, 58.2 68.4 Z" transform="translate(0 3)" fill="url(#play)"/>
   </g>
+  <rect x=".75" y=".75" width="126.5" height="126.5" rx="27.25" fill="none" stroke="#ffffff" stroke-opacity=".15" stroke-width="1.5"/>
 </svg>
