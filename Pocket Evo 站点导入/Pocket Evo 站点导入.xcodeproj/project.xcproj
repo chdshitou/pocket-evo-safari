@@ -65,6 +65,7 @@
             { "path": "Resources/manifest.safari.json", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/window.html", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/popup.html", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
+            { "path": "Resources/theme-init.js", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/fullscreen.html", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/icons", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/manifest.json", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
@@ -78,15 +79,15 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/Pocket Evo 站点导入.app", "id": "2830D76630D1940500D96D0A", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/Pocket Evo 站点导入 Extension.appex", "id": "2830D78130D1940600D96D0A", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Pocket Evo 站点导入/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/Pocket Evo 站点导入.app", "id": "28BF666B30D1963F00652575", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Pocket Evo 站点导入 Extension.appex", "id": "28BF668630D1964000652575", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Pocket Evo 站点导入/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
   "targets": [
     {
       "name": "Pocket Evo 站点导入",
-      "id": "2830D76530D1940500D96D0A",
+      "id": "28BF666A30D1963F00652575",
       "product": "Products/Pocket Evo 站点导入.app",
       "product-type": "application",
       "dependencies": [
@@ -107,7 +108,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
-        "CURRENT_PROJECT_VERSION": "1797348486773",
+        "CURRENT_PROJECT_VERSION": "1797349056408",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
@@ -143,7 +144,7 @@
       },
     }, {
       "name": "Pocket Evo 站点导入 Extension",
-      "id": "2830D78030D1940600D96D0A",
+      "id": "28BF668530D1964000652575",
       "product": "Products/Pocket Evo 站点导入 Extension.appex",
       "product-type": "app-extension",
       "build-phases": [
@@ -153,7 +154,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1797348486773",
+        "CURRENT_PROJECT_VERSION": "1797349056408",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
