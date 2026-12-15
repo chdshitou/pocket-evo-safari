@@ -216,6 +216,9 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
                 for (key, value) in httpResponse.allHeaderFields {
                     respHeaders[String(describing: key).lowercased()] = String(describing: value)
                 }
+                if let sessionId = httpResponse.value(forHTTPHeaderField: "X-Transmission-Session-Id") {
+                    respHeaders["x-transmission-session-id"] = sessionId
+                }
                 result["headers"] = respHeaders
             }
             completion(result)
