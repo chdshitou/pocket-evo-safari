@@ -1,8 +1,13 @@
-# Pocket Evo Safari
+# Pocket Evo Safari & iOS
 
-Pocket Evo Safari 是 macOS Safari 扩展，为PT站点提供统一的接入、管理、搜索。用户可以集中管理站点、查看状态与统计信息，进行资源聚合搜索，一键推送下载。配置也可以生成二维码，导入 Pocket Evo App。
+Pocket Evo Safari & iOS 为 PT 站点提供统一的接入、管理、多站聚合搜索与下载器推送体验（包含 **macOS Safari 扩展** 与 **iOS 独立 App**）。用户可以集中管理站点、查看状态与统计信息，进行资源聚合搜索，一键推送下载，并生成二维码导入其它设备。
 
-当前项目版本：**v1.0.16**。版本号以仓库根目录的 `VERSION` 为准，Safari app、扩展 manifest 和 GitHub 发布版本保持一致。
+当前项目版本：**v1.0.38**。版本号以仓库根目录的 `VERSION` 为准，macOS / iOS App、扩展 manifest 和 GitHub 发布版本保持一致。
+
+## 多端项目说明（Chrome / Edge / Safari / iOS）
+
+- **macOS Safari & iOS 独立版（本仓库）**：[chdshitou/pocket-evo-safari](https://github.com/chdshitou/pocket-evo-safari)（前往 [Releases 下载](https://github.com/chdshitou/pocket-evo-safari/releases) 获取 macOS App 与 iOS `.ipa` 安装包）
+- **Chrome / Edge 独立仓库**：[chdshitou/pocket-evo-chrome](https://github.com/chdshitou/pocket-evo-chrome)（如需在 Chrome 或 Edge 浏览器使用，请前往 [Chrome / Edge Releases](https://github.com/chdshitou/pocket-evo-chrome/releases) 下载独立扩展包）
 
 ## 功能
 
@@ -107,8 +112,10 @@ Pocket Evo Safari 是 macOS Safari 扩展，为PT站点提供统一的接入、�
 
 ## 项目结构
 
-- `Pocket Evo 站点导入/`：Xcode App 工程、Safari 扩展和内置网页资源。
+- `Pocket Evo 站点导入/`：macOS Xcode App 工程、Safari 扩展和内置网页资源。
 - `Pocket Evo 站点导入/Pocket Evo 站点导入 Extension/SafariWebExtensionHandler.swift`：Safari 原生消息处理与网络请求桥接。
+- `ios/Pocket Evo/`：iOS 独立版 Xcode 工程（通过自定义 URL Scheme 直接加载扩展页面，支持全能签/自签打包）。
+- `scripts/build-ios-ipa.mjs`：iOS 未签名 `.ipa` 自动构建脚本。
 
 ## 问题排查
 
