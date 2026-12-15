@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Pocket Evo 站点导入插件",
-  "version": "1.0.39",
+  "version": "1.0.40",
   "description": "从已登录的 PT 站点生成 Pocket Evo 导入二维码",
   "permissions": [
     "tabs",
     "scripting",
     "cookies",
     "storage",
+    "unlimitedStorage",
     "nativeMessaging"
   ],
   "host_permissions": [
