@@ -79,15 +79,15 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/Pocket Evo 站点导入.app", "id": "281968F530D23B56003DB882", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/Pocket Evo 站点导入 Extension.appex", "id": "2819691030D23B57003DB882", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Pocket Evo 站点导入/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/Pocket Evo 站点导入.app", "id": "287D69CE30D23DB100D1DB16", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Pocket Evo 站点导入 Extension.appex", "id": "287D69E930D23DB200D1DB16", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Pocket Evo 站点导入/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
   "targets": [
     {
       "name": "Pocket Evo 站点导入",
-      "id": "281968F430D23B56003DB882",
+      "id": "287D69CD30D23DB100D1DB16",
       "product": "Products/Pocket Evo 站点导入.app",
       "product-type": "application",
       "dependencies": [
@@ -108,7 +108,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
-        "CURRENT_PROJECT_VERSION": "1797391320059",
+        "CURRENT_PROJECT_VERSION": "1797391922406",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
@@ -144,7 +144,7 @@
       },
     }, {
       "name": "Pocket Evo 站点导入 Extension",
-      "id": "2819690F30D23B57003DB882",
+      "id": "287D69E830D23DB200D1DB16",
       "product": "Products/Pocket Evo 站点导入 Extension.appex",
       "product-type": "app-extension",
       "build-phases": [
@@ -154,7 +154,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1797391320059",
+        "CURRENT_PROJECT_VERSION": "1797391922406",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
