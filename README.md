@@ -72,9 +72,9 @@ Pocket Evo Safari & iOS 为 PT 站点提供统一的接入、管理、多站聚�
 | 42 | Soulvoice | NexusPHP |
 | 43 | 不可说 | NexusPHP |
 | 44 | SUNNYPT | SUNNYPT |
-| 45 | TCCF | SUNNYPT |
-| 46 | TJUPT | SUNNYPT |
-| 47 | TLFBits | SUNNYPT |
+| 45 | TCCF | NexusPHP |
+| 46 | TJUPT | NexusPHP |
+| 47 | TLFBits | NexusPHP |
 | 48 | TTG | TBSource |
 | 49 | U2 | NexusPHP |
 | 50 | Ying | AbstractPrivateSite |
