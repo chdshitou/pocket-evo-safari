@@ -468,7 +468,21 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
             let truncated = raw.count > self.maxBodyBytes
             let slice = truncated ? raw.prefix(self.maxBodyBytes) : raw
-            let text = String(data: slice, encoding: .utf8) ?? String(data: slice, encoding: .isoLatin1) ?? ""
+            let text: String = {
+                if let ianaName = response?.textEncodingName {
+                    let cfEnc = CFStringConvertIANACharSetNameToEncoding(ianaName as CFString)
+                    if cfEnc != kCFStringEncodingInvalidId {
+                        let nsEnc = CFStringConvertEncodingToNSStringEncoding(cfEnc)
+                        if let decoded = String(data: slice, encoding: String.Encoding(rawValue: nsEnc)) {
+                            return decoded
+                        }
+                    }
+                }
+                return String(data: slice, encoding: .utf8)
+                    ?? String(data: slice, encoding: .windowsCP1252)
+                    ?? String(data: slice, encoding: .isoLatin1)
+                    ?? ""
+            }()
             completion(["ok": ok, "status": status, "text": text, "truncated": truncated])
         }
         task.resume()

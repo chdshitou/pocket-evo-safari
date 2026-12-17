@@ -207,7 +207,22 @@ class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
                 return
             }
 
-            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            let body: String = {
+                guard let raw = data, !raw.isEmpty else { return "" }
+                if let ianaName = response?.textEncodingName {
+                    let cfEnc = CFStringConvertIANACharSetNameToEncoding(ianaName as CFString)
+                    if cfEnc != kCFStringEncodingInvalidId {
+                        let nsEnc = CFStringConvertEncodingToNSStringEncoding(cfEnc)
+                        if let decoded = String(data: raw, encoding: String.Encoding(rawValue: nsEnc)) {
+                            return decoded
+                        }
+                    }
+                }
+                return String(data: raw, encoding: .utf8)
+                    ?? String(data: raw, encoding: .windowsCP1252)
+                    ?? String(data: raw, encoding: .isoLatin1)
+                    ?? ""
+            }()
             let isTruncated = body.utf8.count > maxBytes
             let text = isTruncated ? (String(body.utf8.prefix(maxBytes)) ?? body) : body
             var result: [String: Any] = ["ok": (200..<300).contains(status), "status": status, "text": text, "truncated": isTruncated]
