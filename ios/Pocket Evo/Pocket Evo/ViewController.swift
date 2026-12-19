@@ -8,6 +8,7 @@
 //
 
 import UIKit
+import SwiftUI
 import WebKit
 
 /// 将 pocketevo://app/... 映射到内嵌扩展包（PlugIns/Pocket Evo Extension.appex）中的前端资源，
@@ -201,6 +202,7 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
         let controller = config.userContentController
         controller.add(self, name: "pocketBridge")
+        controller.add(self, name: "pocketEvoEngine")
 
         // 注入 Chrome 扩展 API 垫片（storage / sendNativeMessage / sendMessage / 跨域 fetch 代理 / 分享导出）
         let manifestJSON = loadManifestJSONString()
@@ -230,11 +232,20 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         wv.scrollView.bounces = true
         wv.scrollView.contentInsetAdjustmentBehavior = .never
         wv.allowsBackForwardNavigationGestures = false
+        wv.isHidden = true
         view.addSubview(wv)
         self.appWebView = wv
         self.webView = wv
+        EvoEngineService.shared.attach(webView: wv)
 
-        if let url = URL(string: "pocketevo://app/window.html") {
+        let host = UIHostingController(rootView: PocketEvoRootView(engine: EvoEngineService.shared))
+        addChild(host)
+        host.view.frame = view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+
+        if let url = URL(string: "pocketevo://app/ios-engine.html") {
             wv.load(URLRequest(url: url))
         }
     }
@@ -306,6 +317,10 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
     // MARK: - WKScriptMessageHandler
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "pocketEvoEngine" {
+            EvoEngineService.shared.handleBridgeMessage(message.body)
+            return
+        }
         guard let body = message.body as? [String: Any],
               let id = body["id"] as? String,
               let op = body["op"] as? String else { return }
@@ -396,7 +411,7 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
             completion(["echo": dict["payload"] ?? NSNull(), "action": "echo"])
             return
         }
-        guard ["fetch", "fetch-image", "fetch-torrent"].contains(action) else {
+        guard ["fetch", "fetch-image", "fetch-torrent", "fetch-downloader"].contains(action) else {
             completion(["echo": dict, "unknownAction": action])
             return
         }
@@ -408,6 +423,7 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
 
         let isImage = action == "fetch-image"
         let isTorrent = action == "fetch-torrent"
+        let isDownloader = action == "fetch-downloader"
         let timeoutSec = max(1.0, min((dict["timeout"] as? Double) ?? 20.0, 60.0))
 
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeoutSec)
@@ -416,7 +432,10 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
         if let headers = dict["headers"] as? [String: String] {
             for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         }
-        if let bodyStr = dict["body"] as? String, !bodyStr.isEmpty {
+        if let bodyBase64 = dict["bodyBase64"] as? String, !bodyBase64.isEmpty,
+           let decoded = Data(base64Encoded: bodyBase64) {
+            req.httpBody = decoded
+        } else if let bodyStr = dict["body"] as? String, !bodyStr.isEmpty {
             req.httpBody = bodyStr.data(using: .utf8)
         }
         if req.value(forHTTPHeaderField: "User-Agent") == nil {
@@ -483,7 +502,18 @@ class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKSc
                     ?? String(data: slice, encoding: .isoLatin1)
                     ?? ""
             }()
-            completion(["ok": ok, "status": status, "text": text, "truncated": truncated])
+            var result: [String: Any] = ["ok": ok, "status": status, "text": text, "truncated": truncated]
+            if isDownloader, let http = http {
+                var respHeaders: [String: String] = [:]
+                for (key, value) in http.allHeaderFields {
+                    respHeaders[String(describing: key).lowercased()] = String(describing: value)
+                }
+                if let sid = http.value(forHTTPHeaderField: "X-Transmission-Session-Id") {
+                    respHeaders["x-transmission-session-id"] = sid
+                }
+                result["headers"] = respHeaders
+            }
+            completion(result)
         }
         task.resume()
     }

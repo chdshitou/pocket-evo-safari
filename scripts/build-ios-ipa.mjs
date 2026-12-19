@@ -80,7 +80,7 @@ if (!extBundleId.startsWith(`${appBundleId}.`)) {
 
 // 5. 打包未签名 .ipa（供全能签等工具重签安装）
 const payloadDir = resolve(buildRoot, 'Payload');
-const ipaPath = resolve(buildRoot, `Pocket-Evo-iOS-${version}-unsigned.ipa`);
+const ipaPath = resolve(buildRoot, `ReelEvo-iOS-${version}-unsigned.ipa`);
 await rm(payloadDir, { recursive: true, force: true });
 await rm(ipaPath, { force: true });
 await mkdir(payloadDir, { recursive: true });

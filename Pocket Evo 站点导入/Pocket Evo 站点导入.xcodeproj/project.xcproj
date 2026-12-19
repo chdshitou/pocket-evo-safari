@@ -63,6 +63,7 @@
           "name": "Resources",
           "children": [
             { "path": "Resources/manifest.safari.json", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
+            { "path": "Resources/ios-engine.html", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/window.html", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/popup.html", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
             { "path": "Resources/theme-init.js", "target-membership": [ "Pocket Evo 站点导入 Extension/resources" ] },
@@ -79,15 +80,15 @@
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/Pocket Evo 站点导入.app", "id": "28D1EB2D30D3F245001D9670", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/Pocket Evo 站点导入 Extension.appex", "id": "28D1EB4830D3F246001D9670", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Pocket Evo 站点导入/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/Pocket Evo 站点导入.app", "id": "2826A0AA30D585B800AE6254", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Pocket Evo 站点导入 Extension.appex", "id": "2826A0C530D585B900AE6254", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Pocket Evo 站点导入/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
   "targets": [
     {
       "name": "Pocket Evo 站点导入",
-      "id": "28D1EB2C30D3F245001D9670",
+      "id": "2826A0A930D585B800AE6254",
       "product": "Products/Pocket Evo 站点导入.app",
       "product-type": "application",
       "dependencies": [
@@ -108,7 +109,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
-        "CURRENT_PROJECT_VERSION": "1797503686327",
+        "CURRENT_PROJECT_VERSION": "1797606969610",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
@@ -124,7 +125,7 @@
           "$(inherited)",
           "@executable_path/../Frameworks",
         ],
-        "MARKETING_VERSION": "1.0.43",
+        "MARKETING_VERSION": "1.0.44",
         "OTHER_LDFLAGS": [
           "-framework",
           "SafariServices",
@@ -144,7 +145,7 @@
       },
     }, {
       "name": "Pocket Evo 站点导入 Extension",
-      "id": "28D1EB4730D3F246001D9670",
+      "id": "2826A0C430D585B900AE6254",
       "product": "Products/Pocket Evo 站点导入 Extension.appex",
       "product-type": "app-extension",
       "build-phases": [
@@ -154,7 +155,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1797503686327",
+        "CURRENT_PROJECT_VERSION": "1797606969610",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
@@ -169,7 +170,7 @@
           "@executable_path/../../../../Frameworks",
         ],
         "MACOSX_DEPLOYMENT_TARGET": "12.0",
-        "MARKETING_VERSION": "1.0.43",
+        "MARKETING_VERSION": "1.0.44",
         "OTHER_LDFLAGS": [
           "-framework",
           "SafariServices",
@@ -249,6 +250,6 @@
     "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
     "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
   },
-  "last-upgrade": "27.2",
-  "last-swift-update": "27.2",
+  "last-upgrade": "27.3",
+  "last-swift-update": "27.3",
 }
