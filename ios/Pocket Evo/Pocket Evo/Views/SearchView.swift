@@ -84,13 +84,13 @@ struct SearchTabView: View {
         activeSiteIds?.count ?? enabledSites.count
     }
 
-    private func runSearch(_ raw: String? = nil) {
+    private func runSearch(_ raw: String? = nil, forceRefresh: Bool = false) {
         let q = (raw ?? keyword).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
         keyword = q
         recordHistory(q)
         ReelEvoHaptics.light()
-        Task { await engine.search(keyword: q, siteIds: activeSiteIds) }
+        Task { await engine.search(keyword: q, siteIds: activeSiteIds, forceRefresh: forceRefresh) }
     }
 
     var body: some View {
@@ -106,6 +106,9 @@ struct SearchTabView: View {
                         if engine.mediaGroups.isEmpty && !engine.isSearching {
                             emptyDashboard
                         } else {
+                            if !engine.isSearching, engine.searchResultSavedAt != nil {
+                                cacheStatusBanner
+                            }
                             if !engine.searchErrors.isEmpty {
                                 errorDisclosure
                             }
@@ -130,6 +133,16 @@ struct SearchTabView: View {
                     }
                     .padding(.top, 4)
                     .padding(.bottom, 96)
+                }
+                .refreshable {
+                    let q = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !q.isEmpty {
+                        ReelEvoHaptics.light()
+                        await engine.search(keyword: q, siteIds: activeSiteIds, forceRefresh: true)
+                    } else if !engine.lastSearchKeyword.isEmpty {
+                        ReelEvoHaptics.light()
+                        await engine.refreshLastSearch()
+                    }
                 }
             }
             .navigationTitle("聚合搜索")
@@ -340,6 +353,52 @@ struct SearchTabView: View {
         }
         .glassCard(cornerRadius: 14, padding: 12)
         .padding(.horizontal, 16)
+    }
+
+    private var cacheStatusBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: engine.isShowingCachedSearch ? "clock.arrow.circlepath" : "checkmark.circle")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(engine.isShowingCachedSearch ? ReelEvoTheme.amber : Color.green)
+            Text(cacheStatusText)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 6)
+            Button {
+                ReelEvoHaptics.light()
+                Task { await engine.refreshLastSearch() }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption2.weight(.bold))
+                    Text("刷新")
+                        .font(.caption.weight(.semibold))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .foregroundStyle(ReelEvoTheme.accent)
+                .background(ReelEvoTheme.accent.opacity(0.14), in: Capsule())
+                .overlay(Capsule().strokeBorder(ReelEvoTheme.accent.opacity(0.35), lineWidth: 0.7))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private var cacheStatusText: String {
+        guard let savedAt = engine.searchResultSavedAt else { return "" }
+        let elapsed = max(0, Date().timeIntervalSince(savedAt))
+        let age: String
+        if elapsed < 60 {
+            age = "刚刚"
+        } else if elapsed < 3600 {
+            age = "\(Int(elapsed / 60)) 分钟前"
+        } else {
+            age = "\(Int(elapsed / 3600)) 小时前"
+        }
+        let label = engine.lastSearchKeyword.isEmpty ? "" : "「\(engine.lastSearchKeyword)」· "
+        return engine.isShowingCachedSearch ? "\(label)本地缓存 · \(age)" : "\(label)已更新 · \(age)"
     }
 
     private var errorDisclosure: some View {
@@ -1200,7 +1259,7 @@ struct TorrentHitRow: View {
     }
 }
 
-/// Rex 风格影视详情页（超大沉浸式背景图、TMDB Logo 片名、紧凑元信息/评分条、演职员 + 豆瓣短评/精选长评全文阅读）
+/// Rex 风格影视详情页（超大沉浸式背景图、TMDB Logo 片名、紧凑元信息/评分条、演职员 + 豆瓣短评/长评全文阅读）
 struct MediaDetailView: View {
     @ObservedObject var engine: EvoEngineService
     @Environment(\.colorScheme) private var colorScheme
@@ -1326,14 +1385,40 @@ struct MediaDetailView: View {
                     }
                     commentsSection
                 }
-                .padding(.bottom, 96)
+                .padding(.bottom, 36)
             }
             .ignoresSafeArea(edges: .top)
+            .refreshable {
+                ReelEvoHaptics.light()
+                if let fresh = await engine.fetchMediaDetail(group: group, forceRefresh: true) {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        detail = fresh
+                    }
+                }
+            }
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.22)) { engine.hideTabBar = true }
+        }
+        .onDisappear {
+            withAnimation(.easeInOut(duration: 0.22)) { engine.hideTabBar = false }
+        }
         .task {
+            if let cached = engine.loadCachedMediaDetail(group: group) {
+                detail = cached.detail
+                loading = false
+                if cached.isStale {
+                    _ = await engine.fetchMediaDetail(group: group, forceRefresh: false) { fresh in
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            detail = fresh
+                        }
+                    }
+                }
+                return
+            }
             loading = true
             detail = await engine.fetchMediaDetail(group: group)
             loading = false
@@ -1466,7 +1551,7 @@ struct MediaDetailView: View {
 
             Picker("评论类型", selection: $commentTab) {
                 Text("短评 (\(comments.count))").tag(0)
-                Text("精选长评 (\(reviews.count))").tag(1)
+                Text("长评 (\(reviews.count))").tag(1)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -1496,7 +1581,7 @@ struct MediaDetailView: View {
                 }
             } else {
                 if reviews.isEmpty && !loading {
-                    emptyCommentBox("暂无豆瓣精选长评")
+                    emptyCommentBox("暂无豆瓣长评")
                 } else if !reviews.isEmpty {
                     VStack(spacing: 0) {
                         ForEach(Array(reviews.enumerated()), id: \.element.id) { idx, item in

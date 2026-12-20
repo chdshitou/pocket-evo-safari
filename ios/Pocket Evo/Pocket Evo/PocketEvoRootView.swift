@@ -64,12 +64,21 @@ private enum ReelEvoTab: Int, CaseIterable, Identifiable {
 
 struct PocketEvoRootView: View {
     @ObservedObject var engine: EvoEngineService
+    @StateObject private var posterStore = SplashPosterStore.shared
     @AppStorage("pocketEvo.iosAppearance") private var appearanceRaw = EvoAppearance.system.rawValue
+    @AppStorage("reelEvo.splashMode") private var splashModeRaw = SplashMode.always.rawValue
+    @AppStorage("reelEvo.splashHaptics") private var splashHaptics = true
+    @AppStorage("reelEvo.hasShownSplash") private var hasShownSplash = false
     @State private var selectedTab: ReelEvoTab = .search
+    @State private var didCheckLaunchSplash = false
     @Namespace private var tabNamespace
 
     private var appearance: EvoAppearance {
         EvoAppearance(rawValue: appearanceRaw) ?? .system
+    }
+
+    private var splashMode: SplashMode {
+        SplashMode(rawValue: splashModeRaw) ?? .always
     }
 
     init(engine: EvoEngineService) {
@@ -93,9 +102,12 @@ struct PocketEvoRootView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            FloatingGlassTabBar(selectedTab: $selectedTab, namespace: tabNamespace)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 6)
+            if !engine.hideTabBar && !engine.showSplash {
+                FloatingGlassTabBar(selectedTab: $selectedTab, namespace: tabNamespace)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 6)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
 
             if let toast = engine.toastMessage {
                 VStack {
@@ -110,10 +122,47 @@ struct PocketEvoRootView: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .zIndex(10)
             }
+
+            if engine.showSplash {
+                SplashWallView(posterStore: posterStore, hapticsEnabled: splashHaptics) {
+                    withAnimation(.easeInOut(duration: 0.45)) {
+                        engine.showSplash = false
+                    }
+                    hasShownSplash = true
+                }
+                .transition(.opacity)
+                .zIndex(100)
+            }
         }
         .animation(.spring(response: 0.32, dampingFraction: 0.85), value: engine.toastMessage)
+        .animation(.easeInOut(duration: 0.22), value: engine.hideTabBar)
         .preferredColorScheme(appearance.colorScheme)
-        .onAppear { applyWindowAppearance(appearance) }
+        .onAppear {
+            applyWindowAppearance(appearance)
+            if !didCheckLaunchSplash {
+                didCheckLaunchSplash = true
+                let shouldShow: Bool
+                switch splashMode {
+                case .always: shouldShow = true
+                case .firstLaunch: shouldShow = !hasShownSplash
+                case .off: shouldShow = false
+                }
+                if shouldShow {
+                    engine.showSplash = true
+                }
+            }
+        }
+        .onChange(of: engine.isReady) { ready in
+            if ready {
+                Task { await posterStore.prefetchFromEngine(engine) }
+            }
+        }
+        .onChange(of: engine.mediaGroups) { groups in
+            let posters = groups.compactMap(\.poster)
+            if !posters.isEmpty {
+                posterStore.recordPosters(posters)
+            }
+        }
         .onChange(of: appearanceRaw) { _ in applyWindowAppearance(appearance) }
         .alert("提示", isPresented: Binding(
             get: { engine.errorMessage != nil },

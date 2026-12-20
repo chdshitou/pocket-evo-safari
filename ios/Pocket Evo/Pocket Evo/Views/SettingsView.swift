@@ -9,6 +9,8 @@ import UniformTypeIdentifiers
 struct SettingsTabView: View {
     @ObservedObject var engine: EvoEngineService
     @Binding var appearanceRaw: String
+    @AppStorage("reelEvo.splashMode") private var splashModeRaw = SplashMode.always.rawValue
+    @AppStorage("reelEvo.splashHaptics") private var splashHaptics = true
     @State private var showExporter = false
     @State private var showImporter = false
     @State private var backupDoc: BackupTextDocument?
@@ -17,6 +19,7 @@ struct SettingsTabView: View {
     @State private var tmdbKey = ""
     @State private var omdbKey = ""
     @State private var savingKeys = false
+    @State private var cacheStats = EvoEngineService.CacheStats()
 
     var body: some View {
         NavigationStack {
@@ -25,8 +28,10 @@ struct SettingsTabView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         appearanceCard
+                        splashCard
                         apiKeysCard
                         toolsCard
+                        cacheCard
                         backupCard
                         aboutCard
                     }
@@ -37,9 +42,13 @@ struct SettingsTabView: View {
             }
             .navigationTitle("设置")
             .task {
+                cacheStats = engine.cacheStats()
                 let keys = await engine.getApiKeys()
                 tmdbKey = keys.tmdbKey
                 omdbKey = keys.omdbKey
+            }
+            .onAppear {
+                cacheStats = engine.cacheStats()
             }
             .fileExporter(
                 isPresented: $showExporter,
@@ -115,6 +124,43 @@ struct SettingsTabView: View {
         .glassCard(cornerRadius: 18, padding: 14)
     }
 
+    private var splashCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("开屏动画", systemImage: "film.stack.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(ReelEvoTheme.accent)
+
+            Picker("显示频率", selection: $splashModeRaw) {
+                ForEach(SplashMode.allCases) { mode in
+                    Text(mode.label).tag(mode.rawValue)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Toggle(isOn: $splashHaptics) {
+                Text("开屏震动反馈")
+                    .font(.subheadline)
+            }
+            .tint(ReelEvoTheme.accent)
+
+            Button {
+                ReelEvoHaptics.light()
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    engine.showSplash = true
+                }
+            } label: {
+                Label("重播开屏动画", systemImage: "play.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .foregroundStyle(ReelEvoTheme.accent)
+                    .glassChrome(tint: ReelEvoTheme.accent)
+            }
+            .buttonStyle(.plain)
+        }
+        .glassCard(cornerRadius: 18, padding: 14)
+    }
+
     private var apiKeysCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("媒体元数据 API", systemImage: "key.fill")
@@ -181,6 +227,90 @@ struct SettingsTabView: View {
             .buttonStyle(.plain)
         }
         .glassCard(cornerRadius: 18, padding: 14)
+    }
+
+    private func formatBytes(_ bytes: Int64) -> String {
+        if bytes <= 0 { return "0 KB" }
+        let formatter = ByteCountFormatter()
+        formatter.allowedUnits = [.useKB, .useMB, .useGB]
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: bytes)
+    }
+
+    private func clearCacheScope(_ scope: EvoEngineService.CacheScope, label: String) {
+        ReelEvoHaptics.warning()
+        engine.clearCache(scope)
+        cacheStats = engine.cacheStats()
+        engine.showToast("已清理\(label)")
+    }
+
+    private var cacheCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("缓存管理", systemImage: "internaldrive.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(ReelEvoTheme.amber)
+                Spacer()
+                Text("共 \(formatBytes(cacheStats.totalBytes))")
+                    .font(.caption.monospacedDigit().weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(spacing: 0) {
+                cacheRow(title: "搜索结果缓存", subtitle: "24 小时有效", bytes: cacheStats.searchBytes) {
+                    clearCacheScope(.search, label: "搜索结果缓存")
+                }
+                Divider().opacity(0.4)
+                cacheRow(title: "影片详情与长评", subtitle: "详情 3 天 / 长评 14 天", bytes: cacheStats.detailBytes) {
+                    clearCacheScope(.detail, label: "影片详情与长评缓存")
+                }
+                Divider().opacity(0.4)
+                cacheRow(title: "开屏海报缓存", subtitle: "最多 220 张", bytes: cacheStats.splashBytes) {
+                    clearCacheScope(.splash, label: "开屏海报缓存")
+                }
+            }
+
+            Button {
+                clearCacheScope(.all, label: "全部缓存")
+            } label: {
+                Label("清理全部缓存", systemImage: "trash")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 42)
+                    .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.plain)
+            .disabled(cacheStats.totalBytes == 0)
+            .opacity(cacheStats.totalBytes == 0 ? 0.5 : 1)
+        }
+        .glassCard(cornerRadius: 18, padding: 14)
+    }
+
+    private func cacheRow(title: String, subtitle: String, bytes: Int64, onClear: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(formatBytes(bytes))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Button("清理", action: onClear)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Color.secondary.opacity(0.14), in: Capsule())
+                .foregroundStyle(bytes > 0 ? Color.primary : Color.secondary)
+                .buttonStyle(.plain)
+                .disabled(bytes == 0)
+        }
+        .padding(.vertical, 8)
     }
 
     private var backupCard: some View {

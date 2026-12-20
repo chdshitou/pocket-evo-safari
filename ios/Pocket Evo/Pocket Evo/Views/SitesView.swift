@@ -357,10 +357,16 @@ struct SiteDetailView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 32)
                 }
                 .navigationTitle(site.name)
                 .navigationBarTitleDisplayMode(.inline)
+                .onAppear {
+                    withAnimation(.easeInOut(duration: 0.22)) { engine.hideTabBar = true }
+                }
+                .onDisappear {
+                    withAnimation(.easeInOut(duration: 0.22)) { engine.hideTabBar = false }
+                }
                 .confirmationDialog("确定删除「\(site.name)」？", isPresented: $confirmDelete, titleVisibility: .visible) {
                     Button("删除站点", role: .destructive) {
                         Task {
